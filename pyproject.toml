@@ -15,7 +15,7 @@ authors = [
 ]
 readme = "README.md"
 dependencies = [
-    "numpy<2.0.0",
+    "numpy>2.0.0",
     "httpx",
     "osm2geojson",
     "shapely",
@@ -34,7 +34,7 @@ dependencies = [
     "exactextract",
     "pycountry",
     "click",
-    "pyarrow<26",
+    "pyarrow",
     "azure-core",
     "rasterio",
     "geopandas",
@@ -50,8 +50,8 @@ dependencies = [
     "python-dateutil",
     "fiona",
     "nest_asyncio",
-    "tensorflow-cpu==2.16.2; platform_machine == 'x86_64'",
-    "tensorflow==2.16.2; platform_machine == 'aarch64'",
+    "tensorflow-cpu==2.22.0; platform_machine == 'x86_64'",
+    "tensorflow==2.22.0; platform_machine == 'aarch64'",
     "psutil",
     "s2cloudless",
     "country-converter",

@@ -241,29 +241,57 @@ async def fetch_file(satellite:str=None, provider:str=None, path:str=None, size:
             progress.remove_task(down_task)
 
 
-async def fetch_ntl(found_paths:dict[str, list]=None, satellite:str=None, dst_dir:str=None, progress=None):
+async def fetch_ntl(
+    found_paths: dict[str, list] | None = None,
+    satellite: str | None = None,
+    dst_dir: str | None = None,
+    progress=None,
+) -> list:
+    if not found_paths:
+        return []
 
-    # Download logic (Surgical io to local SSD)
-    tasks = []
-    progress_task = None
-    try:
-        async with asyncio.TaskGroup() as tg:
-            for provider, files in found_paths.items():
-                if progress:
-                    progress_task = progress.add_task(description=f'Downloading VIIRS images...', total=len(files))
-                for path, size in files:
-                    tasks.append(tg.create_task(fetch_file(
-                        satellite=satellite, provider=provider,
-                        path=path, size=size, progress=progress,
-                        dst_dir=dst_dir, progress_task = progress_task
-                    )))
-    except ExceptionGroup as eg:
-        for e in eg.exceptions:
-            logger.error(f"❌ Sub-task failed: {e}")
-    finally:
+    coros = []
+    targets = []
+    for provider, files in found_paths.items():
+        if not files:
+            continue
 
-        results = [t.result() for t in tasks]
-        return results
+        progress_task = (
+            progress.add_task(
+                description=f"Downloading {provider} VIIRS images...",
+                total=len(files),
+            )
+            if progress
+            else None
+        )
+
+        for path, size in files:
+            targets.append((provider, path))
+            coros.append(
+                fetch_file(
+                    satellite=satellite,
+                    provider=provider,
+                    path=path,
+                    size=size,
+                    progress=progress,
+                    dst_dir=dst_dir,
+                    progress_task=progress_task,
+                )
+            )
+
+    if not coros:
+        return []
+
+    raw_results = await asyncio.gather(*coros, return_exceptions=True)
+
+    results = []
+    for (provider, path), res in zip(targets, raw_results):
+        if isinstance(res, BaseException):
+            logger.error(f"❌ Sub-task failed [{provider} | {path}]: {res}")
+        else:
+            results.append(res)
+
+    return results
 
 
 async def download(satellite:str=None, timestamp:str=None, source:str=None,

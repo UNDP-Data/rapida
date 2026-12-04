@@ -34,7 +34,7 @@ dependencies = [
     "exactextract",
     "pycountry",
     "click",
-    "pyarrow<26",
+    "pyarrow",
     "azure-core",
     "rasterio",
     "geopandas",
